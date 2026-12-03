@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TrueShipGateDesk — Complete Next-Level Multi-Chair Live Desk</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root { --bg:#0a0a0c; --panel:#16161a; --accent:#5aa9ff; --text:#f0f0f0; --dim:#888; --ok:#5dffa0; --warn:#ffaa55; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; max-width: 1200px; margin-inline: auto; }
+h1 { font-size: 1.8rem; margin: 0 0 4px; }
+.sub { color: var(--dim); font-size: 0.9rem; margin-bottom: 16px; }
+#status { background: var(--panel); padding: 10px 14px; border-radius: 8px; margin: 8px 0; min-height: 1.4em; border-left: 4px solid var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 14px 0; }
+label { font-size: 0.8rem; color: var(--dim); display: flex; flex-direction: column; gap: 4px; }
+input, select { background: #111; color: var(--text); border: 1px solid #333; padding: 6px 10px; border-radius: 6px; font-size: 0.95rem; }
+button { background: #222; color: white; border: 1px solid #444; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+#playhead-wrap { background: #222; height: 8px; border-radius: 4px; margin: 12px 0; overflow: hidden; }
+#playhead { height: 100%; background: var(--accent); width: 0%; transition: width 0.05s linear; }
+.chairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 16px 0; }
+.chair { background: var(--panel); padding: 12px; border-radius: 10px; }
+.chair h3 { margin: 0 0 8px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.steps { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 8px; }
+.step { width: 22px; height: 22px; background: #222; border-radius: 3px; cursor: pointer; border: 1px solid #333; }
+.step.on { background: var(--accent); }
+.step.playhead { outline: 2px solid #ffcc00; outline-offset: 1px; }
+#tap-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.6rem; cursor: pointer; z-index: 100; text-align: center; gap: 12px; }
+#tap-overlay small { font-size: 0.7em; color: #aaa; }
+.note { font-size: 0.75rem; color: var(--dim); margin-top: 20px; line-height: 1.4; }
+.progress { height: 6px; background: #222; border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
+.midi-status { font-size: 0.8rem; color: var(--ok); }
+.mute { font-size: 0.7rem; padding: 2px 6px; }
+</style>
+</head>
+<body>
+<div id="tap-overlay">
+  Tap to start audio
+  <small>Unlocks AudioContext. iOS: silent switch mutes Web Audio.<br>Hardware MIDI keyboard preferred (on-screen is fallback).</small>
+</div>
+
+<h1>TrueShipGateDesk</h1>
+<p class="sub">Complete next-level multi-chair live step-grid + instrument desk. Full WorkinWithAI Audio Engine ship-gate. Free.</p>
+
+<div id="status">Tap to start · loading samples…</div>
+<div class="progress"><div class="progress-bar" id="progress"></div></div>
+<div id="midi-status" class="midi-status"></div>
+
+<div class="controls">
+  <label>BPM <input id="bpm" type="number" min="60" max="180" value="92" style="width:70px"></label>
+  <label>Key <select id="key">
+    <option value="Am">A minor</option>
+    <option value="C">C major</option>
+    <option value="F">F major</option>
+    <option value="G">G major</option>
+    <option value="Dm">D minor</option>
+    <option value="Em">E minor</option>
+    <option value="A">A major</option>
+    <option value="D">D major</option>
+  </select></label>
+  <label>Chords (4) <input id="chords" value="Am F C G" style="width:180px" placeholder="Am F C G"></label>
+  <label>Bars <select id="bars">
+    <option value="4">4</option>
+    <option value="8" selected>8</option>
+    <option value="16">16</option>
+  </select></label>
+  <label>Recipe <select id="recipe">
+    <option value="pocket">Pocket</option>
+    <option value="sparse">Sparse</option>
+    <option value="busy">Busy</option>
+    <option value="fill">Fill</option>
+  </select></label>
+  <button id="play" class="primary" disabled>Play</button>
+  <button id="stop" disabled>Stop</button>
+  <button id="export-wav" disabled>Export WAV</button>
+  <button id="export-midi" disabled>Export MIDI</button>
+</div>
+
+<div id="playhead-wrap"><div id="playhead"></div></div>
+
+<div id="grids" class="chairs"></div>
+
+<div class="note">
+  Samples pinned to PreEight@d58301e4a494555f411a2afbc448b724136eee76 (FluidR3). Never @main or @gh-pages.<br>
+  User BPM (60–180), key, and 4-chord progression come first and persist in localStorage. Used in playback and export.<br>
+  Lookahead scheduler on AudioContext clock only. Live mutable state: changes to recipe, mutes, BPM, chords apply within one bar.<br>
+  Exports: OfflineAudioContext, exact length Math.round(bars * 4 * 60 / bpm * 48000), first downbeat at sample 0, folded ring-out tail for seamless loop, 48 kHz 24-bit stereo, peak ≤ -1 dBFS.<br>
+  Matching multi-track MIDI with tempo and 4/4. Hardware MIDI (note on/off/velocity) for playable instrument mode. On-screen keys are fallback only.<br>
+  Per-chair gain → DynamicsCompressorNode safety limiter → destination. Pads sustain full length with ≥10 ms release. Clean stop on tab hide.
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
